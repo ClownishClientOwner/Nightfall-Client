@@ -2,6 +2,7 @@ package dev.nightfall.client;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.Click;
 import net.minecraft.text.Text;
 
 public final class ClickGuiScreen extends Screen {
@@ -27,12 +28,12 @@ public final class ClickGuiScreen extends Screen {
         context.drawTextWithShadow(textRenderer, "N I G H T F A L L", left + 14, top + 13, TEXT);
         context.drawTextWithShadow(textRenderer, "CLIENT  /  1.21.11", left + 14, top + 29, MUTED);
 
-        int y = top + 53;
-        int column = 0;
+        int[] columnY = {top + 53, top + 53};
         int columnWidth = 164;
         for (ModuleCategory category : ModuleCategory.values()) {
-            int x = left + 14 + (column % 2) * 174;
-            if (column > 0 && column % 2 == 0) y += 1;
+            int column = category.ordinal() % 2;
+            int x = left + 14 + column * 174;
+            int y = columnY[column];
             context.fill(x, y, x + columnWidth, y + 20, 0xFF30263F);
             context.drawTextWithShadow(textRenderer, category.name(), x + 7, y + 6, ACCENT);
             y += 24;
@@ -45,8 +46,7 @@ public final class ClickGuiScreen extends Screen {
                         x + columnWidth - 28, y + 5, module.isEnabled() ? 0xFFBFA0FF : MUTED);
                 y += 21;
             }
-            if (column % 2 == 1) y = top + 53;
-            column++;
+            columnY[column] = y + 4;
         }
 
         context.drawTextWithShadow(textRenderer, "Right-click a module to toggle  |  ESC to close",
@@ -55,32 +55,27 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 1) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() == 1) {
             int left = Math.max(12, (width - 360) / 2);
             int top = Math.max(12, (height - 250) / 2) + 53;
-            int column = mouseX < left + 188 ? 0 : 1;
-            int x = left + 14 + column * 174;
-            int y = top;
+            int[] columnY = {top, top};
             for (ModuleCategory category : ModuleCategory.values()) {
-                int categoryColumn = ModuleCategory.values().length;
-                // Determine the visible column and row using the same two-column layout.
-                if ((category.ordinal() % 2) == column) {
-                    int categoryY = top + (category.ordinal() / 2) * 0;
-                    categoryY = y;
-                    int moduleY = categoryY + 24;
-                    for (ClientModule module : NightfallClient.MODULES.getModules(category)) {
-                        if (mouseX >= x && mouseX <= x + 164 && mouseY >= moduleY && mouseY <= moduleY + 19) {
-                            module.toggle();
-                            return true;
-                        }
-                        moduleY += 21;
+                int column = category.ordinal() % 2;
+                int x = left + 14 + column * 174;
+                int y = columnY[column] + 24;
+                for (ClientModule module : NightfallClient.MODULES.getModules(category)) {
+                    if (click.x() >= x && click.x() <= x + 164
+                            && click.y() >= y && click.y() <= y + 19) {
+                        module.toggle();
+                        return true;
                     }
-                    if (column == 0) y = top;
+                    y += 21;
                 }
+                columnY[column] = y + 4;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
